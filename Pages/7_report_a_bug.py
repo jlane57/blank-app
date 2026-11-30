@@ -76,7 +76,7 @@ configured = bool(bug_report_url and bug_report_secret)
 if not configured:
     st.info("Bug reporting is not configured yet. Ask an administrator to finish setup.")
 
-with st.form("bug_report_form", clear_on_submit=True):
+with st.form("bug_report_form", clear_on_submit=False):
     st.write(
         "Anonymously report a website error, bug, or time inaccuracy, "
         "or share feedback and suggest a new feature."
@@ -89,6 +89,7 @@ with st.form("bug_report_form", clear_on_submit=True):
         "What would you like us to know?",
         placeholder="Describe the issue or suggestion here.",
         max_chars=1000,
+        key="bug_report_message",
     )
     report_submitted = st.form_submit_button(
         "Submit Anonymous Report",
