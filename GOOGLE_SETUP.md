@@ -28,10 +28,39 @@ The service account needs only access to the resources below. Do not grant
 6. Do not share the spreadsheet or folder with the service-account email's
    parent organization unless that is intentionally required.
 
-The app creates the `Bug Reports`, `News`, `Site Settings`, and `Photo Gallery`
-tabs as needed. The existing year and record tabs remain manually maintained.
+News is stored in the existing `News Archive` tab (row 1 note, row 2 headers
+`News Title | Publication Date | Image URL | Meet Tags | Author | Story`, one
+article per row from row 3). Reading works without the service account; publishing,
+editing and deleting need it. The app creates the `Bug Reports`, `Site Settings`,
+and `Photo Gallery` tabs as needed. The existing year and record tabs remain manually maintained.
 The app stores image metadata in `Photo Gallery` and image files in the
 dedicated Drive folder.
+
+## News without a service account (Apps Script web app)
+
+Until the service account above exists, news can still be saved permanently in
+the spreadsheet's `News Archive` tab with a small Apps Script. It runs as you,
+so only the website (which knows a secret) can use it. A redeploy never touches
+it because the data lives in the sheet.
+
+1. Open the spreadsheet > **Extensions > Apps Script**. Delete the sample code,
+   paste in all of `news_webapp.gs` from this repository, and save.
+2. **Project Settings (gear) > Script properties > Add script property**:
+   name `NEWS_SECRET`, value a long random string (40+ letters/numbers). Copy it.
+3. **Deploy > New deployment > type Web app**. Execute as: **Me**. Who has
+   access: **Anyone**. Deploy, authorize when asked, and copy the **Web app URL**
+   (it ends in `/exec`).
+4. In the app's Streamlit secrets add:
+
+```text
+NEWS_WEBAPP_URL="<the /exec URL>"
+NEWS_WEBAPP_SECRET="<the same NEWS_SECRET value>"
+```
+
+5. If you edit the script later, use **Deploy > Manage deployments > Edit >
+   New version** so the URL stays the same.
+
+If the service account is also configured, it is used instead.
 
 ## 3. Configure the deployment
 

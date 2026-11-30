@@ -177,5 +177,151 @@ def replace_rows(sheet_name, headers, rows, *, allow_destructive=False):
         clear.raise_for_status()
 
 
+def _column_letter(number):
+    return chr(64 + number)
+
+
+def _pad(row, width):
+    values = [str(value) for value in row[:width]]
+    return values + [""] * (width - len(values))
+
+
+def _same_row(left, right, width):
+    return [v.strip() for v in _pad(left, width)] == [
+        v.strip() for v in _pad(right, width)
+    ]
+
+
+def read_table_rows(sheet_name, header_row, width):
+    """Return [(sheet_row_number, values)] for every row under ``header_row``.
+
+    Rows above and including the header row (notes, headers) are never returned.
+    Blank rows are skipped, but their row numbers are preserved for the rest.
+    """
+    ensure_sheet(sheet_name)
+    last = _column_letter(width)
+    rows = read_rows(sheet_name, f"A{header_row + 1}:{last}")
+    result = []
+    for offset, row in enumerate(rows):
+        values = _pad(row, width)
+        if any(value.strip() for value in values):
+            result.append((header_row + 1 + offset, values))
+    return result
+
+
+def ensure_table_headers(sheet_name, header_row, headers):
+    """Make sure the header row holds ``headers``; never overwrite other text.
+
+    Missing (blank) header cells are filled in. A header cell that already
+    holds different text raises instead of being replaced.
+    """
+    ensure_sheet(sheet_name)
+    last = _column_letter(len(headers))
+    rows = read_rows(sheet_name, f"A{header_row}:{last}{header_row}")
+    existing = _pad(rows[0] if rows else [], len(headers))
+    for have, want in zip(existing, headers):
+        if have.strip() and have.strip().casefold() != want.casefold():
+            raise ValueError(
+                f"The {sheet_name} tab's header row does not match "
+                f"(found '{have.strip()}', expected '{want}'). Nothing was changed."
+            )
+    if all(have.strip() for have in existing):
+        return
+    merged = [have if have.strip() else want for have, want in zip(existing, headers)]
+    response = requests.put(
+        _values_url(sheet_name, f"A{header_row}:{last}{header_row}")
+        + "?valueInputOption=RAW",
+        headers={**_headers(), "Content-Type": "application/json"},
+        json={"values": [merged]},
+        timeout=30,
+    )
+    response.raise_for_status()
+
+
+def append_table_row(sheet_name, header_row, headers, row):
+    """Add one row under the table without touching any existing row."""
+    ensure_table_headers(sheet_name, header_row, headers)
+    values = list(row)
+    if len(values) != len(headers):
+        raise ValueError(f"{sheet_name} row has the wrong number of columns.")
+    last = _column_letter(len(headers))
+    response = requests.post(
+        _values_url(sheet_name, f"A{header_row}:{last}")
+        + ":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",
+        headers={**_headers(), "Content-Type": "application/json"},
+        json={"values": [values]},
+        timeout=30,
+    )
+    response.raise_for_status()
+
+
+def _verify_row_unchanged(sheet_name, header_row, row_number, expected, width):
+    if row_number <= header_row:
+        raise ValueError("Refusing to change a header or note row.")
+    last = _column_letter(width)
+    rows = read_rows(sheet_name, f"A{row_number}:{last}{row_number}")
+    if not rows or not _same_row(rows[0], expected, width):
+        raise ValueError(
+            "This item was changed or removed by someone else. "
+            "Reload the page and try again. Nothing was changed."
+        )
+
+
+def update_table_row(sheet_name, header_row, row_number, row, expected_row):
+    width = len(row)
+    _verify_row_unchanged(sheet_name, header_row, row_number, expected_row, width)
+    last = _column_letter(width)
+    response = requests.put(
+        _values_url(sheet_name, f"A{row_number}:{last}{row_number}")
+        + "?valueInputOption=RAW",
+        headers={**_headers(), "Content-Type": "application/json"},
+        json={"values": [list(row)]},
+        timeout=30,
+    )
+    response.raise_for_status()
+
+
+def delete_table_row(sheet_name, header_row, row_number, expected_row):
+    width = len(expected_row)
+    _verify_row_unchanged(sheet_name, header_row, row_number, expected_row, width)
+    metadata = requests.get(
+        f"{SHEETS_API}/{quote(get_spreadsheet_id(), safe='')}",
+        params={"fields": "sheets.properties(sheetId,title)"},
+        headers=_headers(),
+        timeout=30,
+    )
+    metadata.raise_for_status()
+    sheet_id = next(
+        (
+            sheet["properties"]["sheetId"]
+            for sheet in metadata.json().get("sheets", [])
+            if sheet["properties"]["title"] == sheet_name
+        ),
+        None,
+    )
+    if sheet_id is None:
+        raise ValueError(f"The {sheet_name} tab was not found.")
+    response = requests.post(
+        f"{SHEETS_API}/{quote(get_spreadsheet_id(), safe='')}:batchUpdate",
+        headers={**_headers(), "Content-Type": "application/json"},
+        json={
+            "requests": [
+                {
+                    "deleteDimension": {
+                        "range": {
+                            "sheetId": sheet_id,
+                            "dimension": "ROWS",
+                            "startIndex": row_number - 1,
+                            "endIndex": row_number,
+                        }
+                    }
+                }
+            ]
+        },
+        timeout=30,
+    )
+    response.raise_for_status()
+
+
 def utc_timestamp():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")

@@ -16,7 +16,7 @@ from spreadsheet_config import (
 from spreadsheet_data import parse_workbook_years, sort_meets_by_date
 from gallery import get_gallery_entries
 from meet_registry import assign_meet_ids
-from news import get_news
+from news import get_news, image_url, markdown_text
 from team_views import (
     available_team_selections,
     filter_results,
@@ -317,27 +317,28 @@ if selected is not None:
                 st.session_state.selected_meet_news_meet_id = None
                 st.rerun()
             entry = meet_news[selected_news_index]
-            article_image = entry.get("image") or {}
-            image_source = (
-                article_image.get("display_url")
-                or article_image.get("thumbnail_url")
-            )
+            image_source = image_url(entry, 600)
             st.markdown(
                 f"**{html.escape(entry['headline'])}** · "
                 f"{html.escape(entry['published'])}",
                 unsafe_allow_html=True,
             )
             if image_source:
-                st.image(image_source, caption=entry["headline"], use_container_width=True)
+                st.image(
+                    image_source,
+                    caption=markdown_text(entry["headline"]),
+                    use_container_width=True,
+                )
             if entry.get("author"):
-                st.caption(entry["author"])
-            st.write(entry["body"])
+                st.caption(markdown_text(entry["author"]))
+            st.markdown(
+                f"<p style='white-space: pre-wrap'>{html.escape(entry['body'])}</p>",
+                unsafe_allow_html=True,
+            )
         else:
             for index, entry in enumerate(meet_news):
-                article_image = entry.get("image") or {}
                 image_source = (
-                    article_image.get("display_url")
-                    or article_image.get("thumbnail_url")
+                    image_url(entry, 160)
                     or str(
                         Path(__file__).resolve().parents[1]
                         / "Images"
