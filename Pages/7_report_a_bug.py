@@ -1,7 +1,13 @@
+import time
+
 import requests
 import streamlit as st
 
-from bug_reports import submit_bug_report
+from bug_reports import (
+    BUG_REPORT_COOLDOWN_SECONDS,
+    bug_report_cooldown_remaining,
+    submit_bug_report,
+)
 from spreadsheet_config import get_optional_secret
 
 st.markdown(
@@ -76,10 +82,13 @@ with st.form("bug_report_form", clear_on_submit=True):
         "or share feedback and suggest a new feature."
     )
     st.caption("Please avoid including personal or sensitive information.")
+    st.caption(
+        f"Please wait {BUG_REPORT_COOLDOWN_SECONDS} seconds between report submissions."
+    )
     report_message = st.text_area(
         "What would you like us to know?",
         placeholder="Describe the issue or suggestion here.",
-        max_chars=5000,
+        max_chars=1000,
     )
     report_submitted = st.form_submit_button(
         "Submit Anonymous Report",
@@ -87,10 +96,27 @@ with st.form("bug_report_form", clear_on_submit=True):
     )
 
 if report_submitted:
-    try:
-        with st.spinner("Submitting..."):
-            submit_bug_report(report_message, bug_report_url, bug_report_secret)
-    except (requests.RequestException, RuntimeError, ValueError) as error:
-        st.error(f"Could not submit the report: {error}")
+    submitted_at = time.monotonic()
+    report_has_text = bool(report_message.strip())
+    cooldown_remaining = (
+        bug_report_cooldown_remaining(
+            st.session_state.get("bug_report_last_submission"),
+            now=submitted_at,
+        )
+        if report_has_text
+        else 0
+    )
+    if cooldown_remaining:
+        st.error(
+            f"Please wait {cooldown_remaining} seconds before submitting another report."
+        )
     else:
-        st.success("Thank you. Your anonymous report was submitted.")
+        if report_has_text:
+            st.session_state.bug_report_last_submission = submitted_at
+        try:
+            with st.spinner("Submitting..."):
+                submit_bug_report(report_message, bug_report_url, bug_report_secret)
+        except (requests.RequestException, RuntimeError, ValueError) as error:
+            st.error(f"Could not submit the report: {error}")
+        else:
+            st.success("Thank you. Your anonymous report was submitted.")

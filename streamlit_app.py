@@ -533,7 +533,7 @@ NEWSPAGE = st.Page("Pages/8_news.py", title="News", icon="📰")
 ADMINPAGE = st.Page("Pages/6_admin.py", title="Admin Portal", icon="🔑", visibility="hidden")
 BUGREPORTPAGE = st.Page(
     "Pages/7_report_a_bug.py",
-    title="Report a Bug or Suggest a Feature",
+    title="Report a Bug",
     icon="🐞",
     visibility="hidden",
 )
