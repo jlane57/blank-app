@@ -6,6 +6,7 @@ import unittest.mock
 from unittest.mock import patch
 
 import news
+from streamlit.testing.v1 import AppTest
 
 FILE_ID = "1AbCdEfGhIjKlMnOpQrStUvWxYz012345"
 
@@ -178,6 +179,7 @@ class WebAppModeTests(unittest.TestCase):
         self.assertEqual(update.call_args.args[1][1], "2026-10-21")
         delete.assert_called_once_with(4, typed)
 
+
     def test_add_goes_to_the_web_app_as_plain_text_row(self):
         with patch.object(news, "_storage_mode", return_value="webapp"), patch.object(
             news.news_webapp, "list_rows", return_value=[]
@@ -193,6 +195,18 @@ class WebAppModeTests(unittest.TestCase):
             news.news_webapp, "list_rows", return_value=rows
         ):
             self.assertEqual([e["headline"] for e in news.get_news()], ["Newer", "Older"])
+
+
+class NewsPageImportTests(unittest.TestCase):
+    def test_page_reloads_news_when_cached_module_lacks_an_export(self):
+        page = Path(__file__).resolve().parents[1] / "Pages" / "8_news.py"
+        image_url = news.image_url
+        self.addCleanup(setattr, news, "image_url", image_url)
+        del news.image_url
+        app = AppTest.from_file(str(page)).run()
+
+        self.assertEqual(len(app.exception), 0)
+        self.assertTrue(callable(news.image_url))
 
 
 class WebAppClientTests(unittest.TestCase):
