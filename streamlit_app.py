@@ -412,7 +412,8 @@ st.markdown(
             width: 100% !important;
             max-width: none !important;
             margin-inline: 0 !important;
-            padding: 0.35rem 0.5rem 1rem !important;
+            /* clear the fixed MENU button (it sits ~6.5rem from the top) */
+            padding: 4.75rem 0.5rem 2rem !important;
             border-left: 0;
             border-right: 0;
             border-radius: 0;

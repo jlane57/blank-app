@@ -5,7 +5,7 @@ import requests
 import streamlit as st
 
 from gallery import get_gallery_entries
-from news import get_news
+from news import get_news, image_url, markdown_text
 from site_status import stop_if_site_offline
 
 stop_if_site_offline()
@@ -93,17 +93,11 @@ else:
         visible_entries = entries
 
     for index, entry in enumerate(visible_entries):
-        image = entry.get("image") or {}
-        image_source = image.get("display_url") or image.get("thumbnail_url")
-        if not image_source and image.get("file_id"):
-            image_source = (
-                "https://drive.google.com/thumbnail"
-                f"?id={image['file_id']}&sz=w160"
-            )
+        image_source = image_url(entry, 600)
         thumbnail_source = image_source or str(
             Path(__file__).resolve().parents[1] / "Images" / "raiders_athletics_seal.jpeg"
         )
-        image_alt = image.get("alt_text") or entry["headline"]
+        image_alt = markdown_text(entry["headline"])
 
         if selected_index is None:
             with st.container(border=True):
@@ -145,7 +139,7 @@ else:
             with image_column:
                 st.image(image_source, caption=image_alt, use_container_width=True)
         if entry.get("author"):
-            st.caption(entry["author"])
+            st.caption(markdown_text(entry["author"]))
         st.markdown(
             f'<p>{html.escape(entry["body"])}</p>',
             unsafe_allow_html=True,

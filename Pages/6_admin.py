@@ -12,7 +12,15 @@ from meet_import import (
     extract_rows,
     match_to_roster,
 )
-from news import add_news, get_news, save_news
+from news import (
+    add_news,
+    delete_news,
+    get_news,
+    image_url,
+    markdown_text,
+    news_storage_mode,
+    update_news,
+)
 from spreadsheet_config import (
     format_spreadsheet_error,
     get_optional_spreadsheet_id,
@@ -175,6 +183,12 @@ def render_news_management():
         st.success(st.session_state.pop("news_flash"))
 
     current_news = get_news()
+    if news_storage_mode() == "sheet-read-only":
+        st.warning(
+            "Saving is turned off: the news web app isn't set up in Streamlit "
+            "secrets (NEWS_WEBAPP_URL and NEWS_WEBAPP_SECRET), so articles can be "
+            "read from the spreadsheet but not published, edited or deleted here."
+        )
     if st.session_state.news_view == "home":
         if st.button("← Sign out and exit", key="lock_news_management"):
             st.session_state.news_authenticated = False
@@ -252,17 +266,10 @@ def render_news_management():
     if current_news:
         st.caption(f"{len(current_news)} published item(s)")
         for index, entry in enumerate(current_news):
-            with st.expander(f"{entry['headline']} · {entry['published']}"):
-                current_image = entry.get("image") or {}
-                current_image_source = (
-                    current_image.get("display_url")
-                    or current_image.get("thumbnail_url")
-                )
-                if not current_image_source and current_image.get("file_id"):
-                    current_image_source = (
-                        "https://drive.google.com/thumbnail"
-                        f"?id={current_image['file_id']}&sz=w600"
-                    )
+            with st.expander(
+                f"{markdown_text(entry['headline'])} · {markdown_text(entry['published'])}"
+            ):
+                current_image_source = image_url(entry, 600)
                 if current_image_source:
                     st.image(current_image_source, width=180)
                 try:
@@ -329,12 +336,7 @@ def render_news_management():
                             "image": edited_image_value,
                             "meet_id": dict(news_meet_options)[edited_meet_label],
                         }
-                        save_news(
-                            current_news[:index]
-                            + [edited_entry]
-                            + current_news[index + 1 :],
-                            allow_delete=True,
-                        )
+                        update_news(entry, edited_entry)
                         st.session_state.news_flash = "Article published!"
                         st.session_state.news_view = "home"
                         st.rerun()
@@ -353,14 +355,20 @@ def render_news_management():
                     confirm_columns = st.columns(2)
                     with confirm_columns[0]:
                         if st.button("Confirm delete", key=f"confirm_delete_news_{index}"):
-                            save_news(
-                                current_news[:index] + current_news[index + 1 :],
-                                allow_delete=True,
-                            )
+                            try:
+                                delete_news(entry)
+                            except (
+                                ValueError,
+                                OSError,
+                                RuntimeError,
+                                requests.RequestException,
+                            ) as error:
+                                st.error(str(error))
+                                st.stop()
                             st.session_state.news_delete_index = None
                             st.session_state.news_view = "home"
                             st.session_state.news_flash = (
-                                f'"{entry["headline"]}" has been deleted'
+                                f'"{markdown_text(entry["headline"])}" has been deleted'
                             )
                             st.rerun()
                     with confirm_columns[1]:
