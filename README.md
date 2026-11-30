@@ -184,7 +184,9 @@ BUG_REPORT_SECRET = "your-shared-secret"
 ```
 
 Reports include their submission time and text only; do not ask users to
-include personal or sensitive information.
+include personal or sensitive information. Reports are limited to 1,000
+characters, with a 60-second cooldown per active app session to discourage
+repeat submissions without collecting an IP address or identity.
 
 ### Durable app-owned storage
 

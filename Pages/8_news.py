@@ -1,12 +1,31 @@
 import html
+import importlib
 from pathlib import Path
 
 import requests
 import streamlit as st
 
 from gallery import get_gallery_entries
-from news import get_news, image_url, markdown_text
+import news as news_module
 from site_status import stop_if_site_offline
+
+NEWS_EXPORTS = ("get_news", "image_url", "markdown_text")
+if any(not callable(getattr(news_module, name, None)) for name in NEWS_EXPORTS):
+    news_module = importlib.reload(news_module)
+
+missing_news_exports = [
+    name for name in NEWS_EXPORTS if not callable(getattr(news_module, name, None))
+]
+if missing_news_exports:
+    missing_exports = ", ".join(missing_news_exports)
+    raise ImportError(
+        f"News module at {news_module.__file__} is missing required exports: "
+        f"{missing_exports}. Restart or redeploy the app with the current source."
+    )
+
+get_news = news_module.get_news
+image_url = news_module.image_url
+markdown_text = news_module.markdown_text
 
 stop_if_site_offline()
 
