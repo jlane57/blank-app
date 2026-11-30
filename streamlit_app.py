@@ -408,14 +408,22 @@ st.markdown(
     }
 
     @media (max-width: 768px) {
-        [data-testid="stAppViewContainer"] [data-testid="stMainBlockContainer"]:not(:has(.home-hero)) {
+        [data-testid="stAppViewContainer"] > .main {
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+
+        [data-testid="stAppViewContainer"] > .main .block-container:not(:has(.home-hero)),
+        [data-testid="stAppViewContainer"] > .main [data-testid="stMainBlockContainer"]:not(:has(.home-hero)) {
+            box-sizing: border-box;
             width: 100% !important;
             max-width: none !important;
-            margin-inline: 0 !important;
-            padding: 2.5rem 0.5rem 2rem !important;
-            border-left: 0;
-            border-right: 0;
-            border-radius: 0;
+            margin: 0 !important;
+            padding: 0.35rem 0.5rem 1rem !important;
+            border-top-width: 5px;
+            border-right: 0 !important;
+            border-left: 0 !important;
+            border-radius: 0.5rem;
         }
     }
     </style>
@@ -533,7 +541,7 @@ NEWSPAGE = st.Page("Pages/8_news.py", title="News", icon="📰")
 ADMINPAGE = st.Page("Pages/6_admin.py", title="Admin Portal", icon="🔑", visibility="hidden")
 BUGREPORTPAGE = st.Page(
     "Pages/7_report_a_bug.py",
-    title="Report a Bug",
+    title="Report a Bug or Suggest a Feature",
     icon="🐞",
     visibility="hidden",
 )

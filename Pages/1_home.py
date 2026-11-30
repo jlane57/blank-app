@@ -333,8 +333,8 @@ since_year = (
 st.markdown(
     f"""
     <div class="home-placeholders" aria-label="Reserved homepage content areas">
-        <section class="home-placeholder" aria-label="Total races run">
-            <div class="home-stat-label">Total Races Run</div>
+        <section class="home-placeholder" aria-label="Total races recorded">
+            <div class="home-stat-label">Total Races Recorded</div>
             <div class="home-stat-value">{race_count}</div>
             <div class="home-stat-note">{since_year}</div>
         </section>
