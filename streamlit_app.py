@@ -408,22 +408,14 @@ st.markdown(
     }
 
     @media (max-width: 768px) {
-        [data-testid="stAppViewContainer"] > .main {
-            padding: 0 !important;
-            margin: 0 !important;
-        }
-
-        [data-testid="stAppViewContainer"] > .main .block-container:not(:has(.home-hero)),
-        [data-testid="stAppViewContainer"] > .main [data-testid="stMainBlockContainer"]:not(:has(.home-hero)) {
-            box-sizing: border-box;
+        [data-testid="stAppViewContainer"] [data-testid="stMainBlockContainer"]:not(:has(.home-hero)) {
             width: 100% !important;
             max-width: none !important;
-            margin: 0 !important;
+            margin-inline: 0 !important;
             padding: 0.35rem 0.5rem 1rem !important;
-            border-top-width: 5px;
-            border-right: 0 !important;
-            border-left: 0 !important;
-            border-radius: 0.5rem;
+            border-left: 0;
+            border-right: 0;
+            border-radius: 0;
         }
     }
     </style>
