@@ -409,12 +409,13 @@ st.markdown(
 
     @media (max-width: 768px) {
         [data-testid="stAppViewContainer"] [data-testid="stMainBlockContainer"]:not(:has(.home-hero)) {
-            width: calc(100% - 1rem) !important;
+            width: 100% !important;
             max-width: none !important;
-            margin-inline: auto !important;
-            padding: 2.5rem 1rem 2rem !important;
-            border-left-width: 5px;
-            border-right-width: 3px;
+            margin-inline: 0 !important;
+            padding: 2.5rem 0.5rem 2rem !important;
+            border-left: 0;
+            border-right: 0;
+            border-radius: 0;
         }
     }
     </style>

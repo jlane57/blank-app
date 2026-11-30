@@ -208,8 +208,8 @@ st.markdown(
 
     @media (max-width: 768px) {{
         [data-testid="stAppViewContainer"] [data-testid="stMainBlockContainer"] {{
-            padding-left: 1rem !important;
-            padding-right: 1rem !important;
+            padding-left: 0.5rem !important;
+            padding-right: 0.5rem !important;
         }}
 
         .stApp {{
@@ -231,7 +231,10 @@ st.markdown(
 
         .home-hero {{
             min-height: calc(100svh - 4rem);
-            padding: 1rem 0.75rem 2rem;
+            /* bleed through the page's 0.5rem side gutter so the card gets the full phone width */
+            width: calc(100% + 1rem);
+            margin-inline: -0.5rem;
+            padding: 1rem 0.5rem 2rem;
             background-image:
                 linear-gradient(
                     0deg,
@@ -245,11 +248,24 @@ st.markdown(
 
         .home-hero::after {{
             left: 50%;
-            width: calc(100% - 1.5rem);
+            width: 100%;
         }}
 
         .home-hero-content {{
             width: 100%;
+            padding: 1.5rem 1rem;
+        }}
+
+        .home-hero-kicker {{
+            letter-spacing: 0.1em;
+        }}
+
+        .home-hero h1 {{
+            font-size: clamp(1.9rem, 9vw, 2.6rem);
+        }}
+
+        .home-hero p {{
+            font-size: 1.05rem;
         }}
 
         .home-placeholders {{
